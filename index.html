@@ -1,0 +1,148 @@
+﻿<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Essessories Product Code v0.0.1</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body class="bg-light">
+
+<div class="container mt-5">
+    <div class="card shadow-lg p-4">
+        <h3 class="text-center mb-4">Essessories Product Code v0.0.1</h3>
+
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label for="type" class="form-label">Producttype</label>
+                <select id="type" class="form-select">
+                    <option value="">Selecteer een type</option>
+                    <option value="Klassieker">De Klassieker</option>
+                    <option value="Grote Formaat">Het Grote Formaat</option>
+                    <option value="Telefoontasje">Het Telefoontasje</option>
+                    <option value="Kinderformaat">Het Kinderformaat</option>
+                    <option value="Nano">De Nano</option>
+                    <option value="Schoudertas">De Schoudertas</option>
+                    <option value="Messenger">De Messenger</option>
+                    <option value="Rugzak">De Rugzak</option>
+                    <option value="Tali">De Tali</option>
+                    <option value="Shopper">De Shopper</option>
+                    <option value="Weekendtas">De Weekendtas</option>
+                    <option value="Kleine Portemonnee">De Kleine Portemonnee</option>
+                    <option value="Grote Portemonnee">De Grote Portemonnee</option>
+                    <option value="Klein Etuitje">Klein Etuitje</option>
+                    <option value="Groot Etui">Groot Etui</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label for="color" class="form-label">Kleur</label>
+                <input type="text" id="color" class="form-control" placeholder="Bijv. Blauw of Donker Blauw">
+            </div>
+        </div>
+
+        <div class="text-center mb-3">
+            <button id="generateBtn" class="btn btn-primary w-100 mb-2">Genereer code</button>
+
+            <div class="row d-flex justify-content-center">
+                <div class="col-4">
+                    <button id="exportBtn" class="btn btn-success flex-fill">Exporteer naar JSON</button>
+                </div>
+                <div class="col-4">
+                    <input type="file" id="importFile" class="form-control flex-fill" accept=".json">
+                </div>
+                <div class="col-4">
+                    <button id="importBtn" class="btn btn-info flex-fill">Importeer JSON</button>
+                </div>
+            </div>
+        </div>
+
+        <hr>
+
+        <h5 class="text-center mt-3">Gegenereerde codes</h5>
+        <ul id="codeList" class="list-group mt-2"></ul>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function () {
+        let counter = 1;
+        const codes = [];
+
+        function getCodeFromWords(input) {
+            const words = input.trim().split(" ");
+            const codes = words.map(word => word.substring(0, 3).toUpperCase());
+            return codes.join('|');
+        }
+
+        function addCode(typeText, typeValue, colorInput) {
+            const typeCode = getCodeFromWords(typeValue);
+            const colorCode = getCodeFromWords(colorInput);
+            const code = `${typeCode}-${colorCode}-${String(counter).padStart(3, '0')}`;
+            counter++;
+
+            codes.push({code, typeText, typeValue, color: colorInput});
+
+            $("#codeList").append(`
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        ${code}
+        <small class="text-muted">${typeText} (${colorInput})</small>
+      </li>
+    `);
+        }
+
+        $("#generateBtn").click(function () {
+            const typeText = $("#type option:selected").text().trim();
+            const typeValue = $("#type").val().trim();
+            const colorInput = $("#color").val().trim();
+
+            if (typeValue === "" || colorInput === "") {
+                alert("Selecteer een type en vul een kleur in!");
+                return;
+            }
+
+            addCode(typeText, typeValue, colorInput);
+        });
+
+        $("#exportBtn").click(function () {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(codes, null, 2));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", "product_codes.json");
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+        });
+
+        $("#importBtn").click(function () {
+            const fileInput = document.getElementById('importFile');
+            if (!fileInput.files.length) {
+                alert("Selecteer een JSON-bestand om te importeren!");
+                return;
+            }
+
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (!Array.isArray(imported)) throw "Ongeldig JSON-formaat";
+
+                    $("#codeList").empty();
+                    codes.length = 0;
+                    counter = 1;
+
+                    imported.forEach(item => {
+                        addCode(item.typeText, item.typeValue, item.color);
+                    });
+                } catch (err) {
+                    alert("Fout bij importeren: " + err);
+                }
+            };
+            reader.readAsText(file);
+        });
+    });
+</script>
+
+</body>
+</html>
